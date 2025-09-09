@@ -1,4 +1,6 @@
 ﻿using BankingApplicationDI.Data;
+using BankingApplicationDI.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics.Eventing.Reader;
 
 namespace BankingApplicationDI.Services
@@ -7,65 +9,85 @@ namespace BankingApplicationDI.Services
     {
         public static List<AccountHolderDetails> accountHolderslist = new List<AccountHolderDetails>();
 
-        public BankingOperations()
+        private readonly ApplicationDbContext _dbContext;
+
+        public BankingOperations(ApplicationDbContext dbContext)
         {
-            if (!accountHolderslist.Any())
+         _dbContext = dbContext;
+            if (!_dbContext.AccountHolderDetails.Any())
             {
-
-                accountHolderslist.Add(AccountHolderDetails.Create("Alice", 5000));
-                accountHolderslist.Add(AccountHolderDetails.Create("Bob", 3000));
-                accountHolderslist.Add(AccountHolderDetails.Create("Charlie", 7000));
-
+                _dbContext.AccountHolderDetails.Add(AccountHolderDetails.Create("Alice", 5000));
+                _dbContext.AccountHolderDetails.Add(AccountHolderDetails.Create("Bob", 3000));
+                _dbContext.AccountHolderDetails.Add(AccountHolderDetails.Create("Charlie", 7000));
+                try
+                {
+                    _dbContext.SaveChanges();
+                }
+                catch (DbUpdateException ex)
+                {
+                    Console.WriteLine(ex.InnerException?.Message);
+                    throw; // optionally rethrow to see full stack trace
+                }
             }
+
+          //  _dbContext.SaveChanges();
         }
+        /*public BankingOperations()
+      {
+        if (!accountHolderslist.Any())
+          {
 
-            public List<AccountHolderDetails> ViewAllaccounts()
-            {
-                return accountHolderslist;
-            }
+              accountHolderslist.Add(AccountHolderDetails.Create("Alice", 5000));
+              accountHolderslist.Add(AccountHolderDetails.Create("Bob", 3000));
+              accountHolderslist.Add(AccountHolderDetails.Create("Charlie", 7000));
 
-            public double ViewBalance(int _accountNumber)
+          }
+        }*/
+
+        /* public double ViewBalance(int _accountNumber)
+         {
+             foreach (var account in accountHolderslist)
+             {
+                 if (account.AccountNumber.Equals( _accountNumber))
+                 {
+                     return account.accountBalance;
+                 }
+             }
+             return -1;
+
+         }*/
+
+        /* public AccountHolderDetails AddAccountHolder(string name, double balance)
+             {
+                accountHolderslist.Add(AccountHolderDetails.Create(name, balance));
+             foreach (var account in accountHolderslist)
+                 {
+                     if (account.accountHolderName == name && account.accountBalance == balance)
+                     {
+                         return account;
+                     }
+                 }
+                 return null;
+             }*/
+
+        /*public AccountHolderDetails Deposit(int accountNumber, double amount)
+           {
+               foreach (var account in accountHolderslist)
+               {
+                   if (account.AccountNumber.Equals(accountNumber))
+                   {
+                       account.accountBalance += amount;
+                       return account;
+                   }
+               }
+               return null;
+           }*/
+
+        /*public AccountHolderDetails Withdraw(int accountNumber, double amount)
             {
                 foreach (var account in accountHolderslist)
                 {
-                    if (account.AccountNumber == _accountNumber)
-                    {
-                        return account.accountBalance;
-                    }
-                }
-                return -1;
-
-            }
-
-            public AccountHolderDetails AddAccountHolder(string name, double balance)
-            {
-               accountHolderslist.Add(AccountHolderDetails.Create(name, balance));
-            foreach (var account in accountHolderslist)
-                {
-                    if (account.accountHolderName == name && account.accountBalance == balance)
-                    {
-                        return account;
-                    }
-                }
-                return null;
-            }
-            public AccountHolderDetails Deposit(int accountNumber, double amount)
-            {
-                foreach (var account in accountHolderslist)
-                {
-                    if (account.AccountNumber == accountNumber)
-                    {
-                        account.accountBalance += amount;
-                        return account;
-                    }
-                }
-                return null;
-            }
-            public AccountHolderDetails Withdraw(int accountNumber, double amount)
-            {
-                foreach (var account in accountHolderslist)
-                {
-                    if (account.AccountNumber == accountNumber)
+                    if (account.AccountNumber.Equals(accountNumber))
                     {
                         if (account.accountBalance >= amount)
                         {
@@ -79,18 +101,18 @@ namespace BankingApplicationDI.Services
                     }
                 }
                 return null; // Account not found
-            }
-            public AccountHolderDetails TransferMoney(int fromAccountNumber, int toAccountNumber, double amount)
+            }*/
+        /* public AccountHolderDetails TransferMoney(int fromAccountNumber, int toAccountNumber, double amount)
             {
                 AccountHolderDetails fromAccount = null;
                 AccountHolderDetails toAccount = null;
                 foreach (var account in accountHolderslist)
                 {
-                    if (account.AccountNumber == fromAccountNumber)
+                    if (account.AccountNumber.Equals(fromAccountNumber))
                     {
                         fromAccount = account;
                     }
-                    else if (account.AccountNumber == toAccountNumber)
+                    else if (account.AccountNumber.Equals(toAccountNumber))
                     {
                         toAccount = account;
                     }
@@ -109,20 +131,127 @@ namespace BankingApplicationDI.Services
                 }
                 return null;
                 // Transfer failed
-            }
-            public AccountHolderDetails DeleteAccount(int accountNumber)
+            }*/
+
+        /* public AccountHolderDetails DeleteAccount(int accountNumber)
+           {
+               for (int i = 0; i < accountHolderslist.Count; i++)
+               {
+                   if (accountHolderslist[i].AccountNumber.Equals(accountNumber))
+                   {
+                       var deletedAccount = accountHolderslist[i];
+                       accountHolderslist.RemoveAt(i);
+                       return deletedAccount;
+                   }
+               }
+               return null; // Account not found
+           }*/
+
+        public List<AccountHolderDetails> ViewAllaccounts()
+        {
+            //   return accountHolderslist;
+            return _dbContext.AccountHolderDetails.ToList();
+        }
+
+        public double ViewBalance(int accountNumber)
             {
-                for (int i = 0; i < accountHolderslist.Count; i++)
+               foreach(var account in _dbContext.AccountHolderDetails)
                 {
-                    if (accountHolderslist[i].AccountNumber == accountNumber)
+                    if(account.AccountNumber.Equals(accountNumber))
                     {
-                        var deletedAccount = accountHolderslist[i];
-                        accountHolderslist.RemoveAt(i);
-                        return deletedAccount;
+                        return account.accountBalance;
                     }
                 }
-                return null; // Account not found
-            }
+                return -1;
         }
+            public AccountHolderDetails AddAccountHolder(string name, double balance)
+            {
+                var newAccount = AccountHolderDetails.Create(name, balance);
+                _dbContext.AccountHolderDetails.Add(newAccount);
+                _dbContext.SaveChanges();
+                return newAccount;
+        }
+
+
+        public AccountHolderDetails Deposit(int accountNumber, double amount)
+        {
+            var account = _dbContext.AccountHolderDetails
+            .FirstOrDefault(a => a.AccountNumber == accountNumber);
+
+            if (account != null)
+            {
+                account.accountBalance += amount;
+                _dbContext.SaveChanges();
+                return account;
+            }
+
+            return null;
+        }
+
+        
+
+        public AccountHolderDetails Withdraw(int accountNumber, double amount)
+        {
+            var account = _dbContext.AccountHolderDetails
+            .FirstOrDefault(a => a.AccountNumber == accountNumber);
+            if (account != null)
+            {
+                if (account.accountBalance >= amount)
+                {
+                    account.accountBalance -= amount;
+                    _dbContext.SaveChanges();
+                    return account;
+                }
+                else
+                {
+                    account.accountBalance = -1; // Indicate insufficient funds
+                    return account;
+                }
+            }
+            return null; // Account not found
+        }
+
+
+       
+        public AccountHolderDetails TransferMoney(int fromAccountNumber, int toAccountNumber, double amount)
+        {
+            var fromAccount = _dbContext.AccountHolderDetails
+                .FirstOrDefault(a => a.AccountNumber == fromAccountNumber);
+            var toAccount = _dbContext.AccountHolderDetails
+                .FirstOrDefault(a => a.AccountNumber == toAccountNumber);
+            if (fromAccount != null && toAccount != null)
+            {
+                if (fromAccount.accountBalance >= amount)
+                {
+                    fromAccount.accountBalance -= amount;
+                    toAccount.accountBalance += amount;
+                    _dbContext.SaveChanges();
+                    return fromAccount; // Return the updated from account
+                }
+                else
+                {
+                    fromAccount.accountBalance = -1; // Indicate insufficient funds
+                    return fromAccount;
+                }
+            }
+            return null; // Transfer failed
+        }
+
+
+          
+
+            public AccountHolderDetails DeleteAccount(int accountNumber)
+        {
+            var account = _dbContext.AccountHolderDetails
+            .FirstOrDefault(a => a.AccountNumber == accountNumber);
+            if (account != null)
+            {
+                _dbContext.AccountHolderDetails.Remove(account);
+                _dbContext.SaveChanges();
+                return account;
+            }
+            return null; // Account not found
+        }
+    }
     }
 
