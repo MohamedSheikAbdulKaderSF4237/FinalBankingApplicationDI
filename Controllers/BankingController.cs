@@ -40,22 +40,36 @@ namespace BankingApplicationDI.Controllers
         [HttpGet("ViewBalance")]
         public ActionResult ViewBalance(int accountNumber)
         {
-            var accountBalance = _bankingOperations.ViewBalance(accountNumber);
-            if (accountBalance != -1)
+            try
             {
-                return Ok(accountBalance);
+                var accountBalance = _bankingOperations.ViewBalance(accountNumber);
+                if (accountBalance != -1)
+                {
+                    return Ok(accountBalance);
+                }
+                else
+                {
+                    return NotFound(new { message = "Account Number not found" });
+                }
             }
-            else
+            catch (FormatException ex)
             {
-                return NotFound(new { message = "Account Number not found" });
+                return BadRequest(new { message = ex.Message });
             }
         }
 
         [HttpPost("add")]
         public ActionResult AddAccountHolder([FromBody] string name, double balance)
         {
-            var account = _bankingOperations.AddAccountHolder(name, balance);
-            return Ok(account);
+            try
+            {
+                var account = _bankingOperations.AddAccountHolder(name, balance);
+                return Ok(account);
+            }
+            catch(FormatException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
         }
 
 
@@ -90,30 +104,55 @@ namespace BankingApplicationDI.Controllers
                 return Ok(account);
             }
         }
+
         [HttpPost("transfer")]
         public ActionResult TransferMoney(int fromAccount, int toAccount, double amount)
         {
-            var account = _bankingOperations.TransferMoney(fromAccount, toAccount, amount);
-            if (account == null)
+                var account = _bankingOperations.TransferMoney(fromAccount, toAccount, amount);
+
+            /* if (account == null)
+             {
+                 return NotFound(new { message = "Either from_Account Number or to_Account Number not found" });
+             }
+             else if (account.accountBalance == -1)
+             {
+                 return BadRequest(new { message = "Insufficient Balance" });
+             }
+             return Ok(account);  */
+            try
             {
-                return NotFound(new { message = "Either from_Account Number or to_Account Number not found" });
+                if (account.accountBalance == -1)
+                {
+                    return BadRequest(new { message = "Insufficient Balance" });
+                }
+                return Ok(account);
             }
-            else if (account.accountBalance == -1)
+            catch (Exception ex)
             {
-                return BadRequest(new { message = "Insufficient Balance" });
+                return NotFound(new { message = ex.Message });
             }
-            return Ok(account);
+          
         }
 
         [HttpDelete("delete")]
         public ActionResult DeleteAccount(int accountNumber)
         {
             var account = _bankingOperations.DeleteAccount(accountNumber);
-            if (account == null)
+
+            /*  if (account == null)
+               {
+                   return NotFound(new { message = "Account Number not found" });
+               }
+               return Ok(account);*/
+            try
             {
-                return NotFound(new { message = "Account Number not found" });
+                return Ok(account);
             }
-            return Ok(account);
+            catch (Exception ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+
         }
     }
 }

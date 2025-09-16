@@ -13,7 +13,7 @@ namespace BankingApplicationDI.Services
 
         public BankingOperations(ApplicationDbContext dbContext)
         {
-         _dbContext = dbContext;
+            _dbContext = dbContext;
             if (!_dbContext.AccountHolderDetails.Any())
             {
                 _dbContext.AccountHolderDetails.Add(AccountHolderDetails.Create("Alice", 5000));
@@ -25,12 +25,12 @@ namespace BankingApplicationDI.Services
                 }
                 catch (DbUpdateException ex)
                 {
-                    Console.WriteLine(ex.InnerException?.Message);
-                    throw; // optionally rethrow to see full stack trace
+                    throw new Exception(ex.InnerException?.Message);
+                    // optionally rethrow to see full stack trace
                 }
             }
 
-          //  _dbContext.SaveChanges();
+            //  _dbContext.SaveChanges();
         }
         /*public BankingOperations()
       {
@@ -154,41 +154,52 @@ namespace BankingApplicationDI.Services
         }
 
         public double ViewBalance(int accountNumber)
+        {
+            foreach (var account in _dbContext.AccountHolderDetails)
             {
-               foreach(var account in _dbContext.AccountHolderDetails)
+                if (account.AccountNumber.Equals(accountNumber))
                 {
-                    if(account.AccountNumber.Equals(accountNumber))
-                    {
-                        return account.accountBalance;
-                    }
+                    return account.accountBalance;
                 }
-                return -1;
+            }
+            return -1;
         }
-            public AccountHolderDetails AddAccountHolder(string name, double balance)
+        public AccountHolderDetails AddAccountHolder(string name, double balance)
+        {
+            try
             {
                 var newAccount = AccountHolderDetails.Create(name, balance);
                 _dbContext.AccountHolderDetails.Add(newAccount);
                 _dbContext.SaveChanges();
                 return newAccount;
+            }
+            catch (DbUpdateException ex)
+            {
+                throw new Exception(ex.InnerException?.Message);
+            }
         }
-
 
         public AccountHolderDetails Deposit(int accountNumber, double amount)
         {
-            var account = _dbContext.AccountHolderDetails
-            .FirstOrDefault(a => a.AccountNumber == accountNumber);
-
-            if (account != null)
+            try
             {
-                account.accountBalance += amount;
-                _dbContext.SaveChanges();
-                return account;
+                var account = _dbContext.AccountHolderDetails
+                .FirstOrDefault(a => a.AccountNumber == accountNumber);
+                if (account != null)
+                {
+                    account.accountBalance += amount;
+                    _dbContext.SaveChanges();
+                    return account;
+                }
+                return null;
             }
-
-            return null;
+            catch (Exception ex)
+            {
+                throw new Exception(ex.InnerException?.Message);
+            }
         }
 
-        
+
 
         public AccountHolderDetails Withdraw(int accountNumber, double amount)
         {
@@ -212,46 +223,55 @@ namespace BankingApplicationDI.Services
         }
 
 
-       
+
         public AccountHolderDetails TransferMoney(int fromAccountNumber, int toAccountNumber, double amount)
         {
             var fromAccount = _dbContext.AccountHolderDetails
                 .FirstOrDefault(a => a.AccountNumber == fromAccountNumber);
             var toAccount = _dbContext.AccountHolderDetails
                 .FirstOrDefault(a => a.AccountNumber == toAccountNumber);
-            if (fromAccount != null && toAccount != null)
+            //if (fromAccount != null && toAccount != null)
+            //     {
+            if (fromAccount == null)
+                throw new Exception("From Account not found");
+            if (toAccount == null)
+                throw new Exception("To Account not found");
+
+            if (fromAccount.accountBalance >= amount)
             {
-                if (fromAccount.accountBalance >= amount)
-                {
-                    fromAccount.accountBalance -= amount;
-                    toAccount.accountBalance += amount;
-                    _dbContext.SaveChanges();
-                    return fromAccount; // Return the updated from account
-                }
-                else
-                {
-                    fromAccount.accountBalance = -1; // Indicate insufficient funds
-                    return fromAccount;
-                }
+                fromAccount.accountBalance -= amount;
+                toAccount.accountBalance += amount;
+                _dbContext.SaveChanges();
+                return fromAccount; // Return the updated from account
             }
-            return null; // Transfer failed
+            else
+            {
+                fromAccount.accountBalance = -1; // Indicate insufficient funds
+                return fromAccount;
+            }
+            // }   
+            // Transfer failed
         }
 
 
-          
 
-            public AccountHolderDetails DeleteAccount(int accountNumber)
+
+        public AccountHolderDetails DeleteAccount(int accountNumber)
         {
-            var account = _dbContext.AccountHolderDetails
-            .FirstOrDefault(a => a.AccountNumber == accountNumber);
-            if (account != null)
-            {
-                _dbContext.AccountHolderDetails.Remove(account);
-                _dbContext.SaveChanges();
-                return account;
-            }
-            return null; // Account not found
+                var account = _dbContext.AccountHolderDetails
+                .FirstOrDefault(a => a.AccountNumber == accountNumber);
+
+                if (account != null)
+                {
+                    _dbContext.AccountHolderDetails.Remove(account);
+                    _dbContext.SaveChanges();
+                    return account;
+                }
+                // Account not found
+            throw new Exception("Account not found");
+
         }
     }
+
     }
 
