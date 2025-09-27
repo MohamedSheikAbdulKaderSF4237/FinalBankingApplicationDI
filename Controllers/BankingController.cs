@@ -20,9 +20,11 @@ namespace BankingApplicationDI.Controllers
 
         //Dependency Injection of IBankingOperations interface
         private readonly IBankingoperations _bankingOperations;
+        private readonly ILogger<BankingController> _logger;
 
-        public BankingController(IBankingoperations bankingOperations)
+        public BankingController(IBankingoperations bankingOperations, ILogger<BankingController> logger)
         {
+            _logger = logger;
             _bankingOperations = bankingOperations;
         }
 
@@ -33,6 +35,7 @@ namespace BankingApplicationDI.Controllers
         //[FromBody] AccountHolderDetails accountHolderDetails
         public ActionResult ViewAllaccountDetails()
         {
+            _logger.LogInformation("Fetching all account details");
             // AddAccountHolders();
             return Ok(_bankingOperations.ViewAllaccounts());
         }
@@ -42,6 +45,7 @@ namespace BankingApplicationDI.Controllers
         {
             try
             {
+                _logger.LogInformation($"Fetching balance for account number: {accountNumber}");
                 var accountBalance = _bankingOperations.ViewBalance(accountNumber);
                 if (accountBalance != -1)
                 {
@@ -49,11 +53,13 @@ namespace BankingApplicationDI.Controllers
                 }
                 else
                 {
+                    _logger.LogWarning($"Account number {accountNumber} not found");
                     return NotFound(new { message = "Account Number not found" });
                 }
             }
             catch (FormatException ex)
             {
+                _logger.LogError(ex, "Error fetching account balance:{AccountNumber}", accountNumber);
                 return BadRequest(new { message = ex.Message });
             }
         }
@@ -63,11 +69,13 @@ namespace BankingApplicationDI.Controllers
         {
             try
             {
+                _logger.LogInformation($"Adding new account holder: {name} with initial balance: {balance}");
                 var account = _bankingOperations.AddAccountHolder(name, balance);
                 return Ok(account);
             }
             catch(FormatException ex)
             {
+                _logger.LogError(ex, "Error adding account holder: {Name}", name);
                 return BadRequest(new { message = ex.Message });
             }
         }
