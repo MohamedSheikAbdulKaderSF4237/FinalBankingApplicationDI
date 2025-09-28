@@ -1,14 +1,5 @@
-using BankingApplicationDI.Data;
-using Microsoft.AspNetCore.Mvc;
 using BankingApplicationDI.Services;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
 namespace BankingApplicationDI.Controllers
 {
     [ApiController]
@@ -45,11 +36,15 @@ namespace BankingApplicationDI.Controllers
         {
             try
             {
-                _logger.LogInformation($"Fetching balance for account number: {accountNumber}");
+                var RequestMessage = "View Balance Request: "+accountNumber.ToString();
+                
                 var accountBalance = _bankingOperations.ViewBalance(accountNumber);
                 if (accountBalance != -1)
                 {
-                    return Ok(accountBalance);
+                    var ResponseMessage = "View Balance Response: " + accountBalance.ToString();
+                    _logger.LogInformation("{@RequestData} {@ResponseData}", RequestMessage,ResponseMessage);
+                     return Ok(accountBalance);
+                   
                 }
                 else
                 {

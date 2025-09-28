@@ -14,57 +14,31 @@ var builder = WebApplication.CreateBuilder(args);
 // Configure Serilog
 var columnOptions = new ColumnOptions();
 
-/*columnOptions.Store.Clear();
+// Remove all default columns
+columnOptions.Store.Clear();
 
-//columnOptions.Message.ColumnName = "Log";
-columnOptions.TimeStamp.ColumnName = "CreatedAt";
+
+// Add your custom columns
 columnOptions.AdditionalColumns = new Collection<SqlColumn>
 {
-   new SqlColumn("Log",SqlDbType.VarChar)
-   {
-       ColumnWriter=new SinglePropertyColumnWriter("Exception",PropertyWriteMethod.ToString,"1")
-   },
-    new SqlColumn("CreatedBy", System.Data.SqlDbType.VarChar, dataLength: 50)
-};*/
-
-columnOptions.Store.Clear();
-columnOptions.Store.Add(StandardColumn.Message);
-columnOptions.Store.Add(StandardColumn.TimeStamp);
-
-columnOptions.Message.ColumnName = "Log";
-columnOptions.TimeStamp.ColumnName = "CreatedAt";
-
-columnOptions.AdditionalColumns = new Collection<SqlColumn>
-    {
-      //  new SqlColumn("Log", System.Data.SqlDbType.VarChar, dataLength: -1),
-        //new SqlColumn("CreatedAt",System.Data.SqlDbType.DateTime),
-        new SqlColumn("CreatedBy",System.Data.SqlDbType.VarChar,dataLength:50)
-    };
-
-
-// Add services to the container.
-//builder.Host.UseSerilog((context, configuration) =>
-//{
-//        configuration.ReadFrom.Configuration(context.Configuration);
-
-//});
+    new SqlColumn { ColumnName = "RequestData", DataType = System.Data.SqlDbType.NVarChar, DataLength = -1 },
+    new SqlColumn { ColumnName = "ResponseData", DataType = System.Data.SqlDbType.NVarChar, DataLength = -1 },
+    // CreatedAt will default automatically, so no need to provide value unless you want to
+};
 
 Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Error()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning) // ignore info/debug from Microsoft
+    .MinimumLevel.Override("System", LogEventLevel.Warning)    // ignore info/debug from System    
     .Enrich.FromLogContext()
-    .Enrich.WithProperty("CreatedBy", "API")
-    .WriteTo.Console(outputTemplate: "{Timestamp:HH:mm:ss} [{Level}] {Message:lj} {NewLine}{Exception}")
     .WriteTo.MSSqlServer(
         connectionString: builder.Configuration.GetConnectionString("DefaultConnection"),
-        sinkOptions: new MSSqlServerSinkOptions
-        {
-            TableName = "Logs",
-            AutoCreateSqlTable = false
-        },
-    columnOptions: columnOptions,
-    //formatProvider: null,
-    restrictedToMinimumLevel:Serilog.Events.LogEventLevel.Error)
-
+          sinkOptions: new MSSqlServerSinkOptions
+          {
+              TableName = "Logs",
+              AutoCreateSqlTable = false
+          },
+    columnOptions: columnOptions
+    )
     .CreateLogger();
 
 builder.Host.UseSerilog();
