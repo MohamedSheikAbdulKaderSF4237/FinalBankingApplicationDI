@@ -26,7 +26,7 @@ namespace BankingApplicationDI.Controllers
         //[FromBody] AccountHolderDetails accountHolderDetails
         public ActionResult ViewAllaccountDetails()
         {
-            _logger.LogInformation("Fetching all account details");
+            _logger.LogInformation("{@Log}","Fetching all account details");
             // AddAccountHolders();
             return Ok(_bankingOperations.ViewAllaccounts());
         }
@@ -34,29 +34,30 @@ namespace BankingApplicationDI.Controllers
         [HttpGet("ViewBalance")]
         public ActionResult ViewBalance(int accountNumber)
         {
-            try
-            {
-                var RequestMessage = "View Balance Request: "+accountNumber.ToString();
+            
+            
+               var RequestMessage = "View Balance Request: "+accountNumber.ToString();
                 
                 var accountBalance = _bankingOperations.ViewBalance(accountNumber);
                 if (accountBalance != -1)
                 {
-                    var ResponseMessage = "View Balance Response: " + accountBalance.ToString();
-                    _logger.LogInformation("{@RequestData} {@ResponseData}", RequestMessage,ResponseMessage);
+                var ResponseMessage = "View Balance Response: " + accountNumber.ToString();
+
+                _logger.LogInformation("{@Log}", ResponseMessage);
                      return Ok(accountBalance);
                    
                 }
                 else
                 {
-                    _logger.LogWarning($"Account number {accountNumber} not found");
+                    _logger.LogError("{@Log}",RequestMessage);
                     return NotFound(new { message = "Account Number not found" });
                 }
-            }
-            catch (FormatException ex)
+            
+           /* catch (FormatException ex)
             {
-                _logger.LogError(ex, "Error fetching account balance:{AccountNumber}", accountNumber);
+                _logger.LogError("Error fetching account balance:{@Log}",accountNumber);
                 return BadRequest(new { message = ex.Message });
-            }
+            }*/
         }
 
         [HttpPost("add")]
@@ -64,13 +65,14 @@ namespace BankingApplicationDI.Controllers
         {
             try
             {
-                _logger.LogInformation($"Adding new account holder: {name} with initial balance: {balance}");
+                var ResponseMessage = "Add Account Holder Request: " + name + ", Initial Balance: " + balance.ToString();
+                _logger.LogInformation("{@Log}", ResponseMessage);
                 var account = _bankingOperations.AddAccountHolder(name, balance);
                 return Ok(account);
             }
-            catch(FormatException ex)
+            catch (FormatException ex)
             {
-                _logger.LogError(ex, "Error adding account holder: {Name}", name);
+                _logger.LogError("{@Log }", "Error adding account holder" + name.ToString());
                 return BadRequest(new { message = ex.Message });
             }
         }
@@ -79,13 +81,16 @@ namespace BankingApplicationDI.Controllers
         [HttpPut("deposit")]
         public ActionResult Deposit(int accountNumber, double amount)
         {
+            var ResponseMessage="Deposit Request: "+accountNumber.ToString()+", Amount: "+amount.ToString();
             var account = _bankingOperations.Deposit(accountNumber, amount);
             if (account == null)
             {
+               _logger.LogError("{@Log}", "Account Number not found");
                 return NotFound(new { message = "Account Number not found" });
             }
             else
             {
+                _logger.LogInformation("{@Log}", ResponseMessage);
                 return Ok(account);
             }
 
@@ -93,17 +98,21 @@ namespace BankingApplicationDI.Controllers
         [HttpPut("withdraw")]
         public ActionResult Withdraw(int accountNumber, double amount)
         {
+            var ResponseMessage = "Withdraw Request: " + accountNumber.ToString() + ", Amount: " + amount.ToString();
             var account = _bankingOperations.Withdraw(accountNumber, amount);
             if (account == null)
             {
+                _logger.LogError("{@Log}", "Account Number not found");
                 return NotFound(new { message = "Account Number not found" });
             }
             else
             {
                 if (account.accountBalance == -1)
                 {
+                    _logger.LogError("{@Log}", "Insufficient Balance");
                     return BadRequest(new { message = "Insufficient Balance" });
                 }
+                _logger.LogInformation("{@Log}", ResponseMessage);
                 return Ok(account);
             }
         }
@@ -112,6 +121,7 @@ namespace BankingApplicationDI.Controllers
         public ActionResult TransferMoney(int fromAccount, int toAccount, double amount)
         {
                 var account = _bankingOperations.TransferMoney(fromAccount, toAccount, amount);
+                var ResponseMessage = "Transfer Money Request: From Account " + fromAccount.ToString() + " To Account " + toAccount.ToString() + ", Amount: " + amount.ToString();
 
             /* if (account == null)
              {
@@ -124,14 +134,18 @@ namespace BankingApplicationDI.Controllers
              return Ok(account);  */
             try
             {
+
                 if (account.accountBalance == -1)
                 {
+                    _logger.LogError("{@Log}", "Insufficient Balance");
                     return BadRequest(new { message = "Insufficient Balance" });
                 }
+                _logger.LogInformation("{@Log}", ResponseMessage);
                 return Ok(account);
             }
             catch (Exception ex)
             {
+                _logger.LogError("{@Log}", "Error transferring money from account " + fromAccount.ToString() + " to account " + toAccount.ToString());
                 return NotFound(new { message = ex.Message });
             }
           
@@ -140,6 +154,7 @@ namespace BankingApplicationDI.Controllers
         [HttpDelete("delete")]
         public ActionResult DeleteAccount(int accountNumber)
         {
+            var ResponseMessage = "Delete Account Request: " + accountNumber.ToString();
             var account = _bankingOperations.DeleteAccount(accountNumber);
 
             /*  if (account == null)
@@ -149,10 +164,12 @@ namespace BankingApplicationDI.Controllers
                return Ok(account);*/
             try
             {
+                _logger.LogInformation("{@Log}", ResponseMessage);
                 return Ok(account);
             }
             catch (Exception ex)
             {
+                _logger.LogError("{@Log}", "Error deleting account: " + accountNumber.ToString());
                 return NotFound(new { message = ex.Message });
             }
 

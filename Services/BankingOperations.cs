@@ -167,23 +167,14 @@ namespace BankingApplicationDI.Services
         }
         public AccountHolderDetails AddAccountHolder(string name, double balance)
         {
-            try
-            {
                 var newAccount = AccountHolderDetails.Create(name, balance);
                 _dbContext.AccountHolderDetails.Add(newAccount);
                 _dbContext.SaveChanges();
                 return newAccount;
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new Exception(ex.InnerException?.Message);
-            }
         }
 
         public AccountHolderDetails Deposit(int accountNumber, double amount)
         {
-            try
-            {
                 var account = _dbContext.AccountHolderDetails
                 .FirstOrDefault(a => a.AccountNumber == accountNumber);
                 if (account != null)
@@ -193,11 +184,6 @@ namespace BankingApplicationDI.Services
                     return account;
                 }
                 return null;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception(ex.InnerException?.Message);
-            }
         }
 
 

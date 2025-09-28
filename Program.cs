@@ -21,15 +21,17 @@ columnOptions.Store.Clear();
 // Add your custom columns
 columnOptions.AdditionalColumns = new Collection<SqlColumn>
 {
-    new SqlColumn { ColumnName = "RequestData", DataType = System.Data.SqlDbType.NVarChar, DataLength = -1 },
-    new SqlColumn { ColumnName = "ResponseData", DataType = System.Data.SqlDbType.NVarChar, DataLength = -1 },
+    new SqlColumn { ColumnName = "Log", DataType = System.Data.SqlDbType.NVarChar, DataLength = -1 },
+    new SqlColumn { ColumnName = "CreatedBy", DataType = System.Data.SqlDbType.NVarChar, DataLength = -1 },
     // CreatedAt will default automatically, so no need to provide value unless you want to
+
 };
 
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning) // ignore info/debug from Microsoft
     .MinimumLevel.Override("System", LogEventLevel.Warning)    // ignore info/debug from System    
     .Enrich.FromLogContext()
+    .Enrich.WithProperty("CreatedBy",Environment.MachineName)
     .WriteTo.MSSqlServer(
         connectionString: builder.Configuration.GetConnectionString("DefaultConnection"),
           sinkOptions: new MSSqlServerSinkOptions
